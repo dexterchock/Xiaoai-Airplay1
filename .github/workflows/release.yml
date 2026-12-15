@@ -35,7 +35,7 @@ jobs:
           path: |
             build/shairport-sync
             build/.build-stamp
-          key: shairport-5.6.3-alsa-v1-${{ runner.os }}-${{ hashFiles('toolchain/build-shairport.sh', 'toolchain/Dockerfile') }}
+          key: shairport-5.8.2-alsa-v1-${{ runner.os }}-${{ hashFiles('toolchain/build-shairport.sh', 'toolchain/Dockerfile') }}
 
       - name: Build and package release archive
         run: make -C toolchain package

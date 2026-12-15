@@ -3,7 +3,7 @@ set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 IMAGE_NAME="${IMAGE_NAME:-xiaoai-airplay1-toolchain:dev}"
-SHAIRPORT_VERSION="5.6.3"
+SHAIRPORT_VERSION="5.8.2"
 SHAIRPORT_SRC_DIR="${PROJECT_ROOT}/build/shairport-sync-src"
 OUTPUT_BIN="${PROJECT_ROOT}/build/shairport-sync"
 BUILD_STAMP="${PROJECT_ROOT}/build/.build-stamp"

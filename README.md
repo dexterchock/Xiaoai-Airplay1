@@ -2,7 +2,7 @@
 
 # Xiaoai Airplay1
 
-AirPlay 1 receiver (`shairport-sync` 5.6.3) built for the Xiaomi Smart Speaker Pro (`OH2P`).
+AirPlay 1 receiver (`shairport-sync` 5.8.2) built for the Xiaomi Smart Speaker Pro (`OH2P`).
 
 ## Requirements
 
