@@ -28,6 +28,16 @@ get_wlan_ip() {
   fi
 }
 
+has_default_route() {
+  if command -v ip >/dev/null 2>&1; then
+    ip -4 route show 2>/dev/null | awk '/^default / && /wlan0/ {found=1; exit} END {exit !found}'
+  elif command -v route >/dev/null 2>&1; then
+    route -n 2>/dev/null | awk '$1 == "0.0.0.0" && $8 == "wlan0" {found=1; exit} END {exit !found}'
+  else
+    return 0
+  fi
+}
+
 stop_pids() {
   pids="$1"
   [ -n "${pids}" ] || return 0
@@ -61,15 +71,34 @@ write_if_changed() {
   fi
 }
 
-# Wait for wlan0 IPv4 and Apple mDNSResponder socket (LAN-only safe)
+# Wait for wlan0 IPv4 and default route (ensures tinysvcmdns joins 224.0.0.251 on wlan0)
 i=0
 while [ "${i}" -lt "${WAIT_SECONDS}" ]; do
-  if [ -n "$(get_wlan_ip)" ] && [ -S /var/run/mdnsd ]; then
+  if [ -n "$(get_wlan_ip)" ] && has_default_route; then
     break
   fi
   i=$((i + 1))
   sleep 1
 done
+
+# Migrate legacy dns-sd backend setting when running a tinysvcmdns-only binary
+SPS_VER="$("${AIRPLAY_BIN}" -V 2>&1 || true)"
+case "${SPS_VER}" in
+  *tinysvcmdns*)
+    case "${SPS_VER}" in
+      *dns_sd*) ;;
+      *)
+        if grep -Eq '^[ 	]*mdns_backend[ 	]*=[ 	]*"dns-sd"[ 	]*;' "${AIRPLAY_CFG}"; then
+          sed 's/^\([ 	]*mdns_backend[ 	]*=[ 	]*\)"dns-sd"\([ 	]*;\)/\1"tinysvcmdns"\2/' \
+            "${AIRPLAY_CFG}" > "${AIRPLAY_CFG}.tmp"
+          chmod 0644 "${AIRPLAY_CFG}.tmp"
+          mv -f "${AIRPLAY_CFG}.tmp" "${AIRPLAY_CFG}"
+          echo "Migrated mdns_backend from dns-sd to tinysvcmdns in ${AIRPLAY_CFG}"
+        fi
+        ;;
+    esac
+    ;;
+esac
 
 # Stop previous supervisor, shairport-sync, and any legacy aplay pipeline
 if [ -f "${PID_FILE}" ]; then
@@ -153,10 +182,6 @@ get_wlan_ip() {
   fi
 }
 
-get_mdns_pid() {
-  cat /var/run/mdnsd.pid 2>/dev/null || true
-}
-
 trim_log() {
   if [ -f "${AIRPLAY_LOG}" ]; then
     sz="$(wc -c < "${AIRPLAY_LOG}" 2>/dev/null || echo 0)"
@@ -199,7 +224,6 @@ cd "${APP_DIR}" || exit 1
 while [ "${STOPPING}" -eq 0 ]; do
   trim_log
   LAST_IP="$(get_wlan_ip)"
-  LAST_MDNS="$(get_mdns_pid)"
 
   MALLOC_ARENA_MAX=2 nice -n -15 "${AIRPLAY_BIN}" -c "${AIRPLAY_CFG}" </dev/null >/dev/null 2>>"${AIRPLAY_LOG}" &
   CHILD_PID=$!
@@ -211,12 +235,9 @@ while [ "${STOPPING}" -eq 0 ]; do
     SLEEP_PID=""
     [ "${STOPPING}" -eq 0 ] || break
     CUR_IP="$(get_wlan_ip)"
-    CUR_MDNS="$(get_mdns_pid)"
-    if [ -n "${CUR_IP}" ] && [ "${CUR_IP}" != "${LAST_IP}" ]; then
-      stop_child
-      break
-    fi
-    if [ -n "${CUR_MDNS}" ] && [ "${CUR_MDNS}" != "${LAST_MDNS}" ]; then
+    if [ -z "${CUR_IP}" ]; then
+      LAST_IP=""
+    elif [ "${CUR_IP}" != "${LAST_IP}" ]; then
       stop_child
       break
     fi

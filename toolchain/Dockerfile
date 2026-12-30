@@ -64,21 +64,7 @@ RUN set -eu; \
     rm -f "${SYSROOT}"/usr/lib/*.la; \
     rm -rf /tmp/deps
 
-# 3. Apple dns_sd.h + link-time libdns_sd.so stub (matches speaker /usr/lib/libdns_sd.so)
-RUN set -eu; \
-    mkdir -p /tmp/deps && cd /tmp/deps; \
-    curl -fsSL "https://raw.githubusercontent.com/apple-oss-distributions/mDNSResponder/mDNSResponder-2881.120.11/mDNSShared/dns_sd.h" -o "${SYSROOT}/usr/include/dns_sd.h"; \
-    echo "5d0ca50f207f6eb02e09d743f9b65d2ade65e8f81862dcd3703845b4fe87a9c1  ${SYSROOT}/usr/include/dns_sd.h" | sha256sum -c -; \
-    printf '%s\n' \
-      '#include <dns_sd.h>' \
-      'DNSServiceErrorType DNSServiceRegister(DNSServiceRef *sdRef, DNSServiceFlags flags, uint32_t interfaceIndex, const char *name, const char *regtype, const char *domain, const char *host, uint16_t port, uint16_t txtLen, const void *txtRecord, DNSServiceRegisterReply callBack, void *context) { (void)sdRef;(void)flags;(void)interfaceIndex;(void)name;(void)regtype;(void)domain;(void)host;(void)port;(void)txtLen;(void)txtRecord;(void)callBack;(void)context; return 0; }' \
-      'DNSServiceErrorType DNSServiceUpdateRecord(DNSServiceRef sdRef, DNSRecordRef RecordRef, DNSServiceFlags flags, uint16_t rdlen, const void *rdata, uint32_t ttl) { (void)sdRef;(void)RecordRef;(void)flags;(void)rdlen;(void)rdata;(void)ttl; return 0; }' \
-      'void DNSServiceRefDeallocate(DNSServiceRef sdRef) { (void)sdRef; }' \
-      > dns_sd_stub.c; \
-    ${CROSS_PREFIX}gcc --sysroot="${SYSROOT}" -shared -fPIC -Wl,-soname,libdns_sd.so -o "${SYSROOT}/usr/lib/libdns_sd.so" dns_sd_stub.c; \
-    rm -rf /tmp/deps
-
-# 4. Static libsoxr 0.1.3
+# 3. Static libsoxr 0.1.3
 RUN set -eu; \
     mkdir -p /tmp/deps && cd /tmp/deps; \
     curl -fsSL "https://deb.debian.org/debian/pool/main/libs/libsoxr/libsoxr_0.1.3.orig.tar.xz" -o soxr.tar.xz; \
@@ -105,7 +91,7 @@ RUN set -eu; \
     DESTDIR="${SYSROOT}" cmake --install build; \
     rm -rf /tmp/deps
 
-# 5. Static libconfig 1.7.3 + static popt 1.19
+# 4. Static libconfig 1.7.3 + static popt 1.19
 RUN set -eu; \
     mkdir -p /tmp/deps && cd /tmp/deps; \
     curl -fsSL "https://github.com/hyperrealm/libconfig/releases/download/v1.7.3/libconfig-1.7.3.tar.gz" -o libconfig.tar.gz; \
@@ -145,7 +131,7 @@ RUN set -eu; \
     rm -f "${SYSROOT}"/usr/lib/*.la; \
     rm -rf /tmp/deps
 
-# 6. Static OpenSSL 3.0.22
+# 5. Static OpenSSL 3.0.22
 RUN set -eu; \
     mkdir -p /tmp/deps && cd /tmp/deps; \
     curl -fsSL "https://github.com/openssl/openssl/releases/download/openssl-3.0.22/openssl-3.0.22.tar.gz" -o openssl.tar.gz; \
@@ -162,7 +148,7 @@ RUN set -eu; \
     make DESTDIR="${SYSROOT}" install_dev; \
     rm -rf /tmp/deps
 
-# 7. Minimal static FFmpeg 6.1.2 (ALAC/PCM/AAC decoders + swresample for 44.1 -> 48 kHz)
+# 6. Minimal static FFmpeg 6.1.2 (ALAC/PCM/AAC decoders + swresample for 44.1 -> 48 kHz)
 RUN set -eu; \
     mkdir -p /tmp/deps && cd /tmp/deps; \
     curl -fsSL "https://ffmpeg.org/releases/ffmpeg-6.1.2.tar.xz" -o ffmpeg.tar.xz; \

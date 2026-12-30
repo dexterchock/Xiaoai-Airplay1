@@ -76,10 +76,21 @@ mv -f "${APP_DIR}/shairport-sync.new" "${APP_DIR}/shairport-sync"
 if [ ! -f "${APP_DIR}/shairport-sync.conf" ]; then
   cp "${SRC_DIR}/shairport-sync.conf" "${APP_DIR}/shairport-sync.conf"
   chmod 0644 "${APP_DIR}/shairport-sync.conf"
-elif ! cmp -s "${SRC_DIR}/shairport-sync.conf" "${APP_DIR}/shairport-sync.conf"; then
-  cp "${SRC_DIR}/shairport-sync.conf" "${APP_DIR}/shairport-sync.conf.new"
-  chmod 0644 "${APP_DIR}/shairport-sync.conf.new"
-  echo "Note: kept existing ${APP_DIR}/shairport-sync.conf; new default saved to ${APP_DIR}/shairport-sync.conf.new"
+else
+  if grep -Eq '^[ 	]*mdns_backend[ 	]*=[ 	]*"dns-sd"[ 	]*;' "${APP_DIR}/shairport-sync.conf"; then
+    sed 's/^\([ 	]*mdns_backend[ 	]*=[ 	]*\)"dns-sd"\([ 	]*;\)/\1"tinysvcmdns"\2/' \
+      "${APP_DIR}/shairport-sync.conf" > "${APP_DIR}/shairport-sync.conf.tmp"
+    chmod 0644 "${APP_DIR}/shairport-sync.conf.tmp"
+    mv -f "${APP_DIR}/shairport-sync.conf.tmp" "${APP_DIR}/shairport-sync.conf"
+    echo "Migrated mdns_backend from dns-sd to tinysvcmdns in ${APP_DIR}/shairport-sync.conf"
+  fi
+  if ! cmp -s "${SRC_DIR}/shairport-sync.conf" "${APP_DIR}/shairport-sync.conf"; then
+    cp "${SRC_DIR}/shairport-sync.conf" "${APP_DIR}/shairport-sync.conf.new"
+    chmod 0644 "${APP_DIR}/shairport-sync.conf.new"
+    echo "Note: kept existing ${APP_DIR}/shairport-sync.conf; new default saved to ${APP_DIR}/shairport-sync.conf.new"
+  else
+    rm -f "${APP_DIR}/shairport-sync.conf.new"
+  fi
 fi
 
 # Clean up obsolete files from earlier releases

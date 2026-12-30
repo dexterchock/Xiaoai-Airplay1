@@ -2,7 +2,7 @@
 
 # Xiaoai Airplay1
 
-AirPlay 1 receiver (`shairport-sync` 5.8.2) built for the Xiaomi Smart Speaker Pro (`OH2P`).
+AirPlay 1 receiver (`shairport-sync` 5.9) built for the Xiaomi Smart Speaker Pro (`OH2P`).
 
 ## Requirements
 
@@ -14,7 +14,7 @@ AirPlay 1 receiver (`shairport-sync` 5.8.2) built for the Xiaomi Smart Speaker P
 * **Native ALSA output**: Streams 48 kHz 16 bit stereo straight to `pcm.dsp` and `pcm.dmixer` at unity gain, bypassing `mysoftvol` and `notifyvol` with no `aplay` pipe.
 * **FFmpeg ALAC and resampling**: Decodes ALAC with `libavcodec` and resamples 44.1 kHz to 48 kHz via `libswresample` instead of the deprecated Hammerton decoder and ALSA `speexrate_medium`.
 * **SoXR clock sync**: Uses `libsoxr` (`interpolation = "soxr"`) with ALSA hardware delay feedback for active clock drift compensation and clean pause/seek flushing.
-* **Native Apple mDNS**: Registers directly through the speaker's built in `/usr/bin/mdnsd` (`libdns_sd.so`) and automatically restarts on `mdnsd` or WiFi IP changes.
+* **Built-in mDNS (tinysvcmdns)**: Runs `shairport-sync`'s built-in `tinysvcmdns` responder (RFC 6762 TTL 255) independently of Xiaomi's stock `/usr/bin/mdnsd` and automatically restarts on WiFi IP changes or reconnects.
 * **OH2P ABI compatibility**: Cross compiled with Bootlin GCC 6.3, `glibc 2.24`, and Linux `4.9.30` headers with Cortex A53 NEON tuning (`-mfpu=neon-vfpv4`, no `-ffast-math`), avoiding unsupported syscall kernel log spam on Linux 4.9.61.
 * **Volume behavior**: AirPlay volume runs inside `shairport-sync` using a 60 dB `dasl_tapered` curve with TPDF dither. Speaker top buttons stay independent and only adjust XiaoAi music, chimes, and alarms.
 * **Low overhead supervisor**: Runs at `nice -n -15` (`MALLOC_ARENA_MAX=2`), logs to `/tmp/shairport-sync.log` in RAM, and pauses/resumes `mipns-xiaomi` cleanly around active AirPlay sessions.
